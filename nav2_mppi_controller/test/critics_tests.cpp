@@ -816,6 +816,8 @@ TEST(CriticTests, PathAlignCritic)
 
   // provide state pose and path far enough to enable, with data to pass condition
   // but with empty trajectories and paths, should still be zero
+  data.path_pts_valid.reset();  // recompute on a path long enough for the index
+  path.reset(22);
   *data.furthest_reached_path_point = 21;
   path.x(9) = 0.15;
   goal.position.x = 0.15;
