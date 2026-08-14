@@ -28,9 +28,18 @@ void NoiseGenerator::initialize(
   is_holonomic_ = is_holonomic;
   active_ = true;
 
-  ndistribution_vx_ = std::normal_distribution(0.0f, settings_.sampling_std.vx);
-  ndistribution_vy_ = std::normal_distribution(0.0f, settings_.sampling_std.vy);
-  ndistribution_wz_ = std::normal_distribution(0.0f, settings_.sampling_std.wz);
+  // std::normal_distribution requires a strictly positive stddev. Keep the
+  // default-constructed distribution for axes excluded from sampling (a zero
+  // std, e.g. vy on differential drive robots); they emit zero noise instead.
+  if (settings_.sampling_std.vx > 0.0f) {
+    ndistribution_vx_ = std::normal_distribution(0.0f, settings_.sampling_std.vx);
+  }
+  if (settings_.sampling_std.vy > 0.0f) {
+    ndistribution_vy_ = std::normal_distribution(0.0f, settings_.sampling_std.vy);
+  }
+  if (settings_.sampling_std.wz > 0.0f) {
+    ndistribution_wz_ = std::normal_distribution(0.0f, settings_.sampling_std.wz);
+  }
 
   auto getParam = param_handler->getParamGetter(name);
   getParam(regenerate_noises_, "regenerate_noises", false);
@@ -108,13 +117,25 @@ void NoiseGenerator::noiseThread()
 void NoiseGenerator::generateNoisedControls()
 {
   auto & s = settings_;
-  noises_vx_ = Eigen::ArrayXXf::NullaryExpr(
-    s.batch_size, s.time_steps, [&]() {return ndistribution_vx_(generator_);});
-  noises_wz_ = Eigen::ArrayXXf::NullaryExpr(
-    s.batch_size, s.time_steps, [&]() {return ndistribution_wz_(generator_);});
+  if (s.sampling_std.vx > 0.0f) {
+    noises_vx_ = Eigen::ArrayXXf::NullaryExpr(
+      s.batch_size, s.time_steps, [&]() {return ndistribution_vx_(generator_);});
+  } else {
+    noises_vx_.setZero(s.batch_size, s.time_steps);
+  }
+  if (s.sampling_std.wz > 0.0f) {
+    noises_wz_ = Eigen::ArrayXXf::NullaryExpr(
+      s.batch_size, s.time_steps, [&]() {return ndistribution_wz_(generator_);});
+  } else {
+    noises_wz_.setZero(s.batch_size, s.time_steps);
+  }
   if (is_holonomic_) {
-    noises_vy_ = Eigen::ArrayXXf::NullaryExpr(
-      s.batch_size, s.time_steps, [&]() {return ndistribution_vy_(generator_);});
+    if (s.sampling_std.vy > 0.0f) {
+      noises_vy_ = Eigen::ArrayXXf::NullaryExpr(
+        s.batch_size, s.time_steps, [&]() {return ndistribution_vy_(generator_);});
+    } else {
+      noises_vy_.setZero(s.batch_size, s.time_steps);
+    }
   }
 }
 
