@@ -469,7 +469,8 @@ public:
         ++k;
       }
     }
-    labels_.resize(k);
+    // Do not shrink to k: the caller still remaps pixels carrying raw labels
+    // in [k, next_free_), so truncating makes those reads out of bounds.
     return labels_;
   }
 
@@ -866,11 +867,15 @@ Label connectedComponentsImpl(
   const std::vector<Label> & labels_map = label_trees.getLabels();
 
   // labeling phase
+  Label max_label = 0;
   labels.forEach(
     [&](Label & l) {
       l = labels_map[l];
+      max_label = std::max(max_label, l);
     });
-  return labels_map.size();
+  // Compacted labels are consecutive, so the count is max + 1 (including
+  // zero for the background), matching the truncated map's former size.
+  return max_label + 1;
 }
 
 /**
