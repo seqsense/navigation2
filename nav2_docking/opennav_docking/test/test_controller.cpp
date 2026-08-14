@@ -212,7 +212,7 @@ TEST(ControllerTests, ObjectLifecycle)
 TEST(ControllerTests, DynamicParameters) {
   auto node = std::make_shared<nav2::LifecycleNode>("test");
   auto controller = std::make_unique<opennav_docking::Controller>(
-    node, nullptr, "test_base_frame", "test_base_frame");
+    node, nav2::create_transform_buffer(node), "test_base_frame", "test_base_frame");
 
   auto params = std::make_shared<rclcpp::AsyncParametersClient>(
     node->get_node_base_interface(), node->get_node_topics_interface(),
@@ -569,7 +569,7 @@ TEST(ControllerTests, RotateToHeading) {
     rclcpp::ParameterValue(rotate_to_heading_max_angular_accel));
 
   auto controller = std::make_unique<opennav_docking::Controller>(
-    node, nullptr, "test_base_frame", "test_base_frame");
+    node, nav2::create_transform_buffer(node), "test_base_frame", "test_base_frame");
 
   geometry_msgs::msg::Twist current_velocity;
   double angular_distance_to_heading;
